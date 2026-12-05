@@ -143,6 +143,10 @@ CI runs ruff and pytest on Ubuntu and Windows with Python 3.11 and 3.14. The sui
 - RFC 5280, Internet X.509 PKI Certificate and CRL Profile: https://www.rfc-editor.org/rfc/rfc5280 (validity encoding 4.1.2.5, subjectAltName 4.2.1.6)
 - CA/Browser Forum, Baseline Requirements for TLS Server Certificates, version 2.3.2, section 6.3.2: https://cabforum.org/working-groups/server/baseline-requirements/requirements/
 
+## Related projects
+
+- [tls-lint](https://github.com/chasebuilds/tls-lint): offline X.509 and TLS config linter
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
