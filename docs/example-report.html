@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Certificate Inventory Report</title>
+<style>
+:root {
+  --wall: #cdb9a3; --wall-2: #e9ddcf; --wood: #6b4a33; --wood-2: #8a6447; --floor: #b89a80; --glow: #fff6e6; --leaf: #6f7f52; --sofa-1: #4a3a30; --sofa-2: #2c221c;
+  --paper: #fbf4e6; --paper-line: rgba(90, 60, 30, .18); --seal: #c8452c;
+  --ink: #2a2019; --ink-2: rgba(42, 32, 25, .66); --ink-3: rgba(42, 32, 25, .40);
+  --glass: rgba(255, 250, 244, .20); --glass-edge: rgba(255, 255, 255, .55); --card: rgba(255, 252, 248, .52); --card-hi: rgba(255, 255, 255, .78); --solidcard: rgba(255, 252, 248, .86);
+  --shadow: rgba(70, 40, 20, .22);
+  --me: #e2583a; --good: #1f8a66; --good-bg: rgba(31, 154, 114, .14); --bad: #b83c24; --bad-bg: rgba(226, 88, 58, .14); --warn: #94590b; --warn-bg: rgba(200, 130, 20, .15);
+  --crit: #9e1f12; --crit-bg: rgba(170, 30, 15, .16); --low: #3f6a8a; --low-bg: rgba(63, 106, 138, .14);
+  --solid: #2a2019; --solid-fg: #fbf5ee; --orb-hi: #fff; --orb-lo: #3f6532;
+  --f-ui: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif; --f-num: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
+  --r-lg: 28px; --r-md: 18px; --r-pill: 999px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --wall: #2a1f19; --wall-2: #3b2c22; --wood: #1d140e; --wood-2: #33241a; --floor: #241a14; --glow: #ffb867; --leaf: #2f3a24;
+  --paper: #4a3b2c; --paper-line: rgba(255, 230, 200, .14); --seal: #ff7a55;
+  --ink: #f6ece2; --ink-2: rgba(246, 236, 226, .70); --ink-3: rgba(246, 236, 226, .42);
+  --glass: rgba(34, 24, 18, .32); --glass-edge: rgba(255, 255, 255, .14); --card: rgba(48, 36, 28, .55); --card-hi: rgba(70, 54, 42, .75); --solidcard: rgba(40, 30, 23, .90);
+  --shadow: rgba(0, 0, 0, .45); --me: #ff7a55; --good: #4fd1a1; --good-bg: rgba(79, 209, 161, .14); --bad: #ff8a6a; --bad-bg: rgba(255, 122, 85, .16); --warn: #f0b45a; --warn-bg: rgba(240, 180, 90, .15);
+  --crit: #ff6b5a; --crit-bg: rgba(255, 90, 70, .2); --low: #8cc4ec; --low-bg: rgba(140, 196, 236, .14);
+  --solid: #f6ece2; --solid-fg: #2a2019; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --wall: #2a1f19; --wall-2: #3b2c22; --wood: #1d140e; --wood-2: #33241a; --floor: #241a14; --glow: #ffb867; --leaf: #2f3a24;
+  --paper: #4a3b2c; --paper-line: rgba(255, 230, 200, .14); --seal: #ff7a55;
+  --ink: #f6ece2; --ink-2: rgba(246, 236, 226, .70); --ink-3: rgba(246, 236, 226, .42);
+  --glass: rgba(34, 24, 18, .32); --glass-edge: rgba(255, 255, 255, .14); --card: rgba(48, 36, 28, .55); --card-hi: rgba(70, 54, 42, .75); --solidcard: rgba(40, 30, 23, .90);
+  --shadow: rgba(0, 0, 0, .45); --me: #ff7a55; --good: #4fd1a1; --good-bg: rgba(79, 209, 161, .14); --bad: #ff8a6a; --bad-bg: rgba(255, 122, 85, .16); --warn: #f0b45a; --warn-bg: rgba(240, 180, 90, .15);
+  --crit: #ff6b5a; --crit-bg: rgba(255, 90, 70, .2); --low: #8cc4ec; --low-bg: rgba(140, 196, 236, .14);
+  --solid: #f6ece2; --solid-fg: #2a2019; color-scheme: dark }
+
+* { box-sizing: border-box }
+html, body { min-height: 100%; margin: 0 }
+body { background: var(--wall); color: var(--ink); font-family: var(--f-ui); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-x: hidden }
+.num { font-family: var(--f-num); font-variant-numeric: tabular-nums; letter-spacing: -.02em }
+code { font-family: var(--f-num); font-size: 12px }
+
+.room { position: fixed; inset: 0; z-index: 0; overflow: hidden;
+  background: radial-gradient(60% 50% at 78% 18%, var(--glow), transparent 70%), linear-gradient(180deg, var(--wall-2) 0%, var(--wall) 62%, var(--floor) 62.2%, var(--floor) 100%) }
+.room i { position: absolute; display: block }
+.room .panel { left: 0; top: 0; width: 13%; height: 70%; background: repeating-linear-gradient(90deg, var(--wood) 0 18px, var(--wood-2) 18px 22px) }
+.room .frame { right: 8%; top: 10%; width: 26%; height: 30%; border-radius: 4px; border: 10px solid var(--wood-2); box-shadow: inset 0 0 0 2px var(--wood), 0 18px 30px -12px var(--shadow);
+  background: radial-gradient(circle at 78% 74%, var(--seal) 0 18px, transparent 19px), repeating-linear-gradient(180deg, transparent 0 22px, var(--paper-line) 22px 24px) 0 30% / 100% 50% no-repeat, var(--paper) }
+.room .ribbon { right: calc(8% + 26% * .17); top: calc(10% + 30% * .66); width: 14px; height: 46px; background: var(--seal); transform: rotate(14deg); opacity: .85 }
+.room .sofa { left: -4%; bottom: 8%; width: 34%; height: 22%; border-radius: 40px 40px 12px 12px; background: linear-gradient(180deg, var(--sofa-1), var(--sofa-2)) }
+.room .lamp { left: 26%; top: 18%; width: 160px; height: 160px; border-radius: 50%; background: radial-gradient(circle, var(--glow) 0%, transparent 65%) }
+.room .plant { right: 2%; bottom: 14%; width: 120px; height: 240px; border-radius: 60px 60px 20px 20px; background: radial-gradient(ellipse at 50% 30%, var(--leaf), transparent 70%) }
+.room .table { left: 40%; bottom: 4%; width: 26%; height: 9%; border-radius: 50%; background: radial-gradient(ellipse, var(--wood-2), var(--wood) 70%, transparent 72%) }
+
+.glass { background: var(--glass); -webkit-backdrop-filter: blur(26px) saturate(150%); backdrop-filter: blur(26px) saturate(150%);
+  border: 1px solid var(--glass-edge); box-shadow: inset 0 1px 0 var(--glass-edge), 0 24px 60px -20px var(--shadow) }
+.card { background: var(--card); border: 1px solid var(--glass-edge); border-radius: var(--r-md); box-shadow: inset 0 1px 0 var(--glass-edge);
+  transition: transform .25s cubic-bezier(.2,.8,.2,1), background .25s }
+.card.lift:hover { transform: translateY(-4px); background: var(--card-hi) }
+.card.solid-read { background: var(--solidcard) }
+
+.app { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px;
+  padding-block: 18px 110px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)) }
+.bar { display: flex; align-items: center; gap: 12px; padding: 7px 8px; border-radius: var(--r-pill) }
+.who { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 13px; white-space: nowrap }
+.who b { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--solid); color: var(--solid-fg); font-size: 11px; letter-spacing: .04em }
+.mid { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; max-width: 440px; margin: 0 auto; padding: 7px 14px; border-radius: var(--r-pill); background: var(--card); font-size: 13px; color: var(--ink-2); overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.mid .orb { flex: none; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, var(--orb-hi), var(--me) 55%, var(--orb-lo)) }
+.chip { font-size: 12px; padding: 6px 12px; border-radius: var(--r-pill); background: var(--card); white-space: nowrap; color: var(--ink-2) }
+.theme { font: inherit; font-size: 12px; border: 1px solid var(--glass-edge); background: var(--card); color: var(--ink); border-radius: var(--r-pill); padding: 6px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px }
+.theme svg { width: 14px; height: 14px }
+
+.stage { border-radius: var(--r-lg); padding: clamp(18px, 3vw, 30px); min-height: 60vh }
+.head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 20px }
+h1 { margin: 0; font-size: clamp(24px, 3.4vw, 32px); font-weight: 600; letter-spacing: -.025em }
+.sub { margin: 4px 0 0; color: var(--ink-2); max-width: 70ch }
+.tag { font-family: var(--f-num); font-size: 11px; padding: 7px 12px; border-radius: var(--r-pill); background: var(--solid); color: var(--solid-fg); white-space: nowrap }
+
+.view { animation: unfrost .45s cubic-bezier(.2,.8,.2,1) both; display: flex; flex-direction: column; gap: 14px }
+@keyframes unfrost { from { filter: blur(14px); opacity: .25; transform: scale(.985) } to { filter: none; opacity: 1; transform: none } }
+
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px }
+.tile { padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; min-width: 0 }
+.tile .lbl { font-size: 12px; color: var(--ink-2); display: flex; align-items: center; gap: 6px }
+.tile .big { font-size: 30px; font-weight: 500 }
+.tile .big small { font-size: 16px; opacity: .5 }
+.tile.solid { background: var(--solid); color: var(--solid-fg); border-color: transparent }
+.tile.solid .lbl, .tile.solid .note { color: inherit; opacity: .8 }
+.note { font-size: 12px; color: var(--ink-2) }
+.pill { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: var(--r-pill); width: fit-content; white-space: nowrap }
+.pill.critical { background: var(--crit-bg); color: var(--crit) }
+.pill.high, .pill.bad { background: var(--bad-bg); color: var(--bad) }
+.pill.medium, .pill.warn { background: var(--warn-bg); color: var(--warn) }
+.pill.low { background: var(--low-bg); color: var(--low) }
+.pill.good { background: var(--good-bg); color: var(--good) }
+.pill.flat, .pill.info { background: var(--card); color: var(--ink-2) }
+
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 14px }
+.panel-card { padding: 18px 20px; min-width: 0 }
+.panel-card h2 { margin: 0 0 8px; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 6px; flex-wrap: wrap }
+.panel-card p { margin: 0 0 10px; max-width: 72ch }
+.row-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px }
+.row-head h2 { margin: 0 }
+
+.fc { display: grid; grid-template-columns: minmax(120px, 220px) minmax(0, 1fr) auto; column-gap: 14px; row-gap: 4px; align-items: center }
+.fc .row { display: contents }
+.fc .name { font-size: 13px; padding: 4px 0; min-width: 0 }
+.fc .name small { display: block; font-size: 11px; color: var(--ink-3) }
+.fc .row:hover .name, .fc .row:focus-visible .name { color: var(--me) }
+.fc .row:focus-visible { outline: none }
+.ftrack { position: relative; height: 24px; border-radius: 6px }
+.fc .row:hover .ftrack { background: var(--card) }
+.ftrack::before { content: ""; position: absolute; inset: 10px 0 auto; height: 4px; background: var(--ink-3); opacity: .25; border-radius: 4px }
+.ftrack .fill { position: absolute; left: 0; top: 6px; height: 12px; border-radius: 0 4px 4px 0; background: var(--c) }
+.fc .val { font-size: 12px; white-space: nowrap; text-align: right }
+
+table { width: 100%; border-collapse: collapse; font-size: 13px }
+th { text-align: left; font-weight: 500; color: var(--ink-2); font-size: 12px; padding: 0 10px 10px; white-space: nowrap }
+td { padding: 9px 10px; border-top: 1px solid var(--glass-edge); vertical-align: top }
+tbody tr:hover td { background: var(--card) }
+td.n, th.n { text-align: right; white-space: nowrap }
+td small { color: var(--ink-2); display: block }
+.scroll { overflow-x: auto }
+.scroll table { min-width: 640px }
+.scroll table.compact { min-width: 0 }
+
+.filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
+.fbtn { font: inherit; font-size: 12px; padding: 5px 11px; border-radius: var(--r-pill); border: 1px solid var(--glass-edge); background: var(--card); color: var(--ink-2); cursor: pointer }
+.fbtn[aria-pressed="true"] { background: var(--solid); color: var(--solid-fg); border-color: transparent }
+.search { font: inherit; font-size: 13px; padding: 7px 12px; border-radius: var(--r-pill); border: 1px solid var(--glass-edge); background: var(--card); color: var(--ink); min-width: 220px }
+
+.months { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px }
+.month { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0 }
+.month h3 { margin: 0; font-size: 14px; font-weight: 600; display: flex; justify-content: space-between; align-items: baseline }
+.month h3 span { font-family: var(--f-num); font-size: 12px; color: var(--ink-2) }
+.month.expired { border-color: var(--bad) }
+.month.empty { opacity: .55 }
+.slot { display: flex; align-items: center; gap: 8px; font-size: 12.5px; min-width: 0 }
+.slot i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--c) }
+.slot .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.slot .d { font-family: var(--f-num); font-size: 11.5px; color: var(--ink-2) }
+.legend { display: flex; gap: 14px; font-size: 12px; color: var(--ink-2); flex-wrap: wrap }
+.legend span { display: inline-flex; align-items: center; gap: 6px }
+.legend i { width: 10px; height: 10px; border-radius: 50%; background: var(--c) }
+.strip { position: relative; height: 54px; border-radius: 12px; background: var(--card); overflow: hidden }
+.strip .m { position: absolute; top: 0; bottom: 0; border-left: 1px dashed var(--ink-3); font-size: 10.5px; color: var(--ink-3); padding: 2px 4px }
+.strip .dot { position: absolute; top: 24px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--c); border: 2px solid var(--card-hi) }
+.strip .today { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--me) }
+
+.steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; max-width: 72ch }
+.hint { font-size: 11.5px; color: var(--ink-3); margin-top: 10px }
+
+[data-tip], [data-f], [data-c] { cursor: help }
+.i { flex: none; display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; font-size: 10px; font-weight: 700; line-height: 1; border: 1px solid currentColor; opacity: .7 }
+.tip { position: fixed; z-index: 30; left: 0; top: 0; max-width: min(340px, calc(100vw - 24px)); padding: 11px 13px; border-radius: 14px;
+  background: var(--solid); color: var(--solid-fg); font-size: 12.5px; line-height: 1.5; box-shadow: 0 14px 34px -10px var(--shadow);
+  pointer-events: none; opacity: 0; transform: translateY(4px); transition: opacity .15s, transform .15s; overflow-wrap: anywhere }
+.tip.on { opacity: 1; transform: none }
+.tip .t { display: block; font-weight: 600; margin-bottom: 3px }
+.tip hr { border: 0; border-top: 1px solid currentColor; opacity: .2; margin: 7px 0 }
+
+.dock { position: fixed; z-index: 5; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  display: flex; gap: 4px; padding: 6px; border-radius: var(--r-pill); max-width: calc(100vw - 24px); overflow-x: auto }
+.dock button { font: inherit; font-size: 13px; font-weight: 500; color: var(--ink-2); background: transparent; border: 0; padding: 9px 15px; border-radius: var(--r-pill); cursor: pointer; white-space: nowrap }
+.dock button:hover { color: var(--ink) }
+.dock button[aria-current="page"] { background: var(--card-hi); color: var(--ink); box-shadow: 0 4px 14px -6px var(--shadow) }
+button:focus-visible, [tabindex]:focus-visible, input:focus-visible { outline: 2px solid var(--me); outline-offset: 2px }
+
+@media (prefers-reduced-motion: reduce) { .view { animation: none } .card, .tip { transition: none } .card.lift:hover { transform: none } }
+@media (max-width: 860px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)) } .bar .chip { display: none } }
+@media (max-width: 520px) { .who span { display: none } .fc { grid-template-columns: minmax(0, 1fr) auto } .fc .name { grid-column: 1 / -1 } .tile .big { font-size: 24px } .dock button { padding: 9px 10px; font-size: 12.5px } }
+</style>
+</head>
+<body>
+<div class="room" aria-hidden="true"><i class="panel"></i><i class="frame"></i><i class="ribbon"></i><i class="lamp"></i><i class="sofa"></i><i class="plant"></i><i class="table"></i></div>
+<div class="app">
+  <header class="bar glass">
+    <div class="who" data-tip="who" tabindex="0"><b>CI</b><span>cert-inventory</span></div>
+    <div class="mid"><span class="orb" aria-hidden="true"></span><span id="midline"></span></div>
+    <span class="chip num" data-tip="data" tabindex="0" id="genchip"></span>
+    <button type="button" class="theme" id="themeBtn" aria-label="Switch light or dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span id="themeLbl">Dark</span></button>
+  </header>
+  <main class="stage glass" id="stage"></main>
+</div>
+<nav class="dock glass" aria-label="Views">
+  <button type="button" data-view="overview">Overview</button>
+  <button type="button" data-view="findings">Findings</button>
+  <button type="button" data-view="calendar">Calendar</button>
+  <button type="button" data-view="owners">Owners</button>
+  <button type="button" data-view="inventory">Inventory</button>
+</nav>
+<div class="tip" id="tip" role="tooltip"></div>
+<script type="application/json" id="report-data">{"tool":"cert-inventory","version":"0.1.0","generated":"2026-12-01T12:00:00+00:00","summary":{"certificates":21,"leaves":18,"cas":3,"duplicates_merged":4,"endpoints":24,"expired":1,"expiring_30d":2,"findings":24,"by_severity":{"critical":1,"high":7,"medium":10,"low":6,"info":0},"by_check":{"ca-as-leaf":1,"duplicate-key":2,"expired":1,"expiring-30d":1,"expiring-60d":2,"expiring-7d":1,"incomplete-chain":1,"long-validity":4,"missing-san":1,"missing-serverauth":1,"not-yet-valid":1,"self-signed-leaf":1,"unknown-owner":4,"weak-rsa-key":1,"weak-signature":1,"wildcard-sprawl":1},"unmatched_observations":1,"load_errors":0},"owners":[{"owner":"edge","contact":"edge-team@corp.example","certificates":1,"findings":2,"next_expiry":"2027-01-15T12:00:00+00:00"},{"owner":"identity","contact":"iam-team@corp.example","certificates":3,"findings":4,"next_expiry":"2026-12-06T12:00:00+00:00"},{"owner":"payments","contact":"payments-oncall@corp.example","certificates":1,"findings":1,"next_expiry":null},{"owner":"pki","contact":"pki@corp.example","certificates":2,"findings":1,"next_expiry":"2031-11-05T12:00:00+00:00"},{"owner":"web-platform","contact":"web-oncall@corp.example","certificates":9,"findings":6,"next_expiry":"2026-12-21T12:00:00+00:00"},{"owner":"(unknown)","contact":"","certificates":5,"findings":10,"next_expiry":"2027-03-21T12:00:00+00:00"}],"certificates":[{"fingerprint":"3d71dd2261ca44bd27ae155fad73988b13220bb60de185be56d21aa885322aed","name":"pay.example","subject":"O=Example Demo Org, CN=pay.example","issuer":"O=Example Demo Org, CN=Example Demo Issuing CA 1","serial":"36961169cb3b11c3","version":3,"not_before":"2026-08-28T12:00:00+00:00","not_after":"2026-11-26T12:00:00+00:00","days_left":-5.0,"key_algorithm":"RSA","key_bits":2048,"key_curve":null,"spki_sha256":"f778cbc06d56f16b227a2e0ff6ea73e5d00ac6f67387e7c973f9ad7c6492ce21","signature_algorithm":"sha256WithRSAEncryption","san_dns":["pay.example","www.pay.example"],"san_ip":[],"is_ca":false,"self_signed":false,"key_usage":["digitalSignature","keyEncipherment"],"eku":["serverAuth"],"ski":"8662aad27c6c749106d590ba9dfb0229f31b4d4c","aki":"831a27e621371d3730b1ae62960433646171aad8","crl_urls":["http://crl.pki.example/issuing1.crl"],"ocsp_urls":["http://ocsp.pki.example"],"ca_issuer_urls":["http://pki.example/issuing1.cer"],"sources":["demo/bundles/payments.crt#1"],"endpoints":["pay.example:443"],"owner":"payments","contact":"payments-oncall@corp.example","owner_reason":"SAN pay.example ~ pay.example","chain":["pay.example","Example Demo Issuing CA 1","Example Demo Root CA"],"chain_complete":true},{"fingerprint":"642eaf07f75b621767fcc15ca280856f65901f685b2149f9b8163b89ea42960a","name":"login.corp.example","subject":"O=Example Demo Org, CN=login.corp.example","issuer":"O=Example Demo Org, CN=Example Demo Issuing CA 1","serial":"7f3fd34cc1150f15","version":3,"not_before":"2026-09-07T12:00:00+00:00","not_after":"2026-12-06T12:00:00+00:00","days_left":5.0,"key_algorithm":"RSA","key_bits":2048,"key_curve":null,"spki_sha256":"158bdfbf99ba9fe81f38fab4b17430c47c8c5acfba8017a3d6623ec0f13794f5","signature_algorithm":"sha256WithRSAEncryption","san_dns":["login.corp.example"],"san_ip":[],"is_ca":false,"self_signed":false,"key_usage":["digitalSignature","keyEncipherment"],"eku":["serverAuth"],"ski":"a2324579a5075b1800c7842fe0edca561ec2143b","aki":"831a27e621371d3730b1ae62960433646171aad8","crl_urls":["http://crl.pki.example/issuing1.crl"],"ocsp_urls":["http://ocsp.pki.example"],"ca_issuer_urls":["http://pki.example/issuing1.cer"],"sources":["demo/bundles/corp.pem#1"],"endpoints":["login.corp.example:443"],"owner":"identity","contact":"iam-team@corp.example","owner_reason":"SAN login.corp.example ~ login.corp.example","chain":["login.corp.example","Example Demo Issuing CA 1","Example Demo Root CA"],"chain_complete":true},{"fingerprint":"80b70f27f5cb830659609ae15657472f079d680d73adc15b68e52af27eca80fb","name":"api.shop.example","subject":"O=Example Demo Org, CN=api.shop.example","issuer":"O=Example Demo Org, CN=Example Demo Issuing CA 1","serial":"102c3f52bd79d2f","version":3,"not_before":"2026-09-22T12:00:00+00:00","not_after":"2026-12-21T12:00:00+00:00","days_left":20.0,"key_algorithm":"RSA","key_bits":2048,"key_curve":null,"spki_sha256":"18ceb2ad27314876c00575403d56339b2d497bcba2536b30623a8ddecfc4f8a5","signature_algorithm":"sha256WithRSAEncryption","san_dns":["api.shop.example"],"san_ip":[],"is_ca":false,"self_signed":false,"key_usage":["digitalSignature","keyEncipherment"],"eku":["serverAuth"],"ski":"851c1151240280b328874dc9f66326ed9328cc63","aki":"831a27e621371d3730b1ae62960433646171aad8","crl_urls":["http://crl.pki.example/issuing1.crl"],"ocsp_urls":["http://ocsp.pki.example"],"ca_issuer_urls":["http://pki.example/issuing1.cer"],"sources":["demo/bundles/web-platform.pem#2"],"endpoints":["api.shop.example:443"],"owner":"web-platform","contact":"web-oncall@corp.example","owner_reason":"SAN api.shop.example ~ *.shop.example","chain":["api.shop.example","Example Demo Issuing CA 1","Example Demo Root CA"],"chain_complete":true},{"fingerprint":"aaad7ab556d6375558fb8bbb7044d82bf4539cc693a8ff512a06ae467d671327","name":"status.shop.example","subject":"O=Example Demo Org, CN=status.shop.example","issuer":"O=Example Demo Org, CN=Example Demo Issuing CA 1","serial":"8b88a472662dbd13","version":3,"not_before":"2026-10-02T12:00:00+00:00","not_after":"2027-01-02T12:00:00+00:00","days_left":32.0,"key_algorithm":"RSA","key_bits":2048,"key_curve":null,"spki_sha256":"745ac6740511a92645af3349765a5246206315d28f82f1ce2b7416f1fd841adb","signature_algorithm":"sha256WithRSAEncryption","san_dns":["status.shop.example"],"san_ip":[],"is_ca":false,"self_signed":false,"key_usage":["digitalSignature","keyEncipherment"],"eku":["serverAuth"],"ski":"8b08330d3f532f755170f1ce913a29dfaea13c36","aki":"831a27e621371d3730b1ae62960433646171aad8","crl_urls":["http://crl.pki.example/issuing1.crl"],"ocsp_urls":["http://ocsp.pki.example"],"ca_issuer_urls":["http://pki.example/issuing1.cer"],"sources":["demo/bundles/web-platform.pem#8"],"endpoints":["status.shop.example:443"],"owner":"web-platform","contact":"web-oncall@corp.example","owner_reason":"SAN status.shop.example ~ *.shop.example","chain":["status.shop.example","Example Demo Issuing CA 1","Example Demo Root CA"],"chain_complete":true},{"fingerprint":"7bbaab55cc3cb8c35453371eb1ecda80aaa927d8d6af067c1520781ff1e26e25","name":"*.cdn.example","subject":"O=Example Demo Org, CN=*.cdn.example","issuer":"O=Example Demo Org, CN=Example Demo Issuing CA 1","serial":"948a3cbad58f1c5f","version":3,"not_before":"2026-07-19T12:00:00+00:00","not_after":"2027-01-15T12:00:00+00:00","days_left":45.0,"key_algorithm":"RSA","key_bits":2048,"key_curve":null,"spki_sha256":"63281f1af0db0f5a98dc81319ce38d6ce578850e2b132a920b0f078d6ea33324","signature_algorithm":"sha256WithRSAEncryption","san_dns":["*.cdn.example","cdn.example"],"san_ip":[],"is_ca":false,"self_signed":false,"key_usage":["digitalSignature","keyEncipherment"],"eku":["serverAuth"],"ski":"4754b34928b5038deadd34b78b95207d7fd04c0b","aki":"831a27e621371d3730b1ae62960433646171aad8","crl_urls":["http://crl.pki.example/issuing1.crl"],"ocsp_urls":["http://ocsp.pki.example"],"ca_issuer_urls":["http://pki.example/issuing1.cer"],"sources":["demo/bundles/edge.pem#1"],"endpoints":["edge01.cdn.example:443","edge02.cdn.example:443","edge03.cdn.example:443","edge04.cdn.example:443","edge05.cdn.example:443","edge06.cdn.example:443","edge07.cdn.example:443"],"owner":"edge","contact":"edge-team@corp.example","owner_reason":"SAN *.cdn.example ~ *.cdn.example","chain":["*.cdn.example","Example Demo Issuing CA 1","Example Demo Root CA"],"chain_complete":true},{"fingerprint":"1ad776afcd707c5606a5f354af4ba1d40588d517ddff12656a934e494cdc2a78","name":"reuse-a.shop.example","subject":"O=Example Demo Org, CN=reuse-a.shop.example","issuer":"O=Example Demo Org, CN=Example Demo Issuing CA 1","serial":"3c8f6f4d1b4638f3","version":3,"not_before":"2026-11-11T12:00:00+00:00","not_after":"2027-02-09T12:00:00+00:00","days_left":70.0,"key_algorithm":"RSA","key_bits":2048,"key_curve":null,"spki_sha256":"5b178ada0a9d83c7e5ef32a94547e51f73e74825c0ce8ffeb12ffdfc38832f63","signature_algorithm":"sha256WithRSAEncryption","san_dns":["reuse-a.shop.example"],"san_ip":[],"is_ca":false,"self_signed":false,"key_usage":["digitalSignature","keyEncipherment"],"eku":["serverAuth"],"ski":"f07515c4f6bcd932d9efe743e384be6abc64d7a6","aki":"831a27e621371d3730b1ae62960433646171aad8","crl_urls":["http://crl.pki.example/issuing1.crl"],"ocsp_urls":["http://ocsp.pki.example"],"ca_issuer_urls":["http://pki.example/issuing1.cer"],"sources":["demo/bundles/web-platform.pem#4"],"endpoints":["reuse-a.shop.example:443"],"owner":"web-platform","contact":"web-oncall@corp.example","owner_reason":"SAN reuse-a.shop.example ~ *.shop.example","chain":["reuse-a.shop.example","Example Demo Issuing CA 1","Example Demo Root CA"],"chain_complete":true},{"fingerprint":"2e37e52d3639b8498476d473f0ab23ab73c0b42e778b48ddce6c7e29df28d0f3","name":"www.shop.example","subject":"O=Example Demo Org, CN=www.shop.example","issuer":"O=Example Demo Org, CN=Example Demo Issuing CA 1","serial":"3fa87d2b35006efd","version":3,"not_before":"2026-11-16T12:00:00+00:00","not_after":"2027-02-14T12:00:00+00:00","days_left":75.0,"key_algorithm":"RSA","key_bits":2048,"key_curve":null,"spki_sha256":"c0f1a194caca21246d1c9d729b75800eb17e302b01fcc74ac005ce07232e235d","signature_algorithm":"sha256WithRSAEncryption","san_dns":["www.shop.example","shop.example"],"san_ip":[],"is_ca":false,"self_signed":false,"key_usage":["digitalSignature","keyEncipherment"],"eku":["serverAuth"],"ski":"af9926536934399c073f89f0c3e48f70f203f91d","aki":"831a27e621371d3730b1ae62960433646171aad8","crl_urls":["http://crl.pki.example/issuing1.crl"],"ocsp_urls":["http://ocsp.pki.example"],"ca_issuer_urls":["http://pki.example/issuing1.cer"],"sources":["demo/bundles/web-platform.pem#1","demo/scan.csv:3#1"],"endpoints":["shop.example:443","www.shop.example:443"],"owner":"web-platform","contact":"web-oncall@corp.example","owner_reason":"SAN www.shop.example ~ *.shop.example","chain":["www.shop.example","Example Demo Issuing CA 1","Example Demo Root CA"],"chain_complete":true},{"fingerprint":"ad72733ecffafb5b9e07595d4a631f89c247651003bfd7350af70f0a45e515d7","name":"reuse-b.shop.example","subject":"O=Example Demo Org, CN=reuse-b.shop.example","issuer":"O=Example Demo Org, CN=Example Demo Issuing CA 1","serial":"1c9f7eb617477f75","version":3,"not_before":"2026-11-21T12:00:00+00:00","not_after":"2027-02-19T12:00:00+00:00","days_left":80.0,"key_algorithm":"RSA","key_bits":2048,"key_curve":null,"spki_sha256":"5b178ada0a9d83c7e5ef32a94547e51f73e74825c0ce8ffeb12ffdfc38832f63","signature_algorithm":"sha256WithRSAEncryption","san_dns":["reuse-b.shop.example"],"san_ip":[],"is_ca":false,"self_signed":false,"key_usage":["digitalSignature","keyEncipherment"],"eku":["serverAuth"],"ski":"f07515c4f6bcd932d9efe743e384be6abc64d7a6","aki":"831a27e621371d3730b1ae62960433646171aad8","crl_urls":["http://crl.pki.example/issuing1.crl"],"ocsp_urls":["http://ocsp.pki.example"],"ca_issuer_urls":["http://pki.example/issuing1.cer"],"sources":["demo/bundles/web-platform.pem#5"],"endpoints":["reuse-b.shop.example:443"],"owner":"web-platform","contact":"web-oncall@corp.example","owner_reason":"SAN reuse-b.shop.example ~ *.shop.example","chain":["reuse-b.shop.example","Example Demo Issuing CA 1","Example Demo Root CA"],"chain_complete":true},{"fingerprint":"66dea7237f998892c4a73e3ebbce2acd9c44c14b99024a2cbd02ed6345d1e67b","name":"future.shop.example","subject":"O=Example Demo Org, CN=future.shop.example","issuer":"O=Example Demo Org, CN=Example Demo Issuing CA 1","serial":"5872c487da5e25f1","version":3,"not_before":"2026-12-11T12:00:00+00:00","not_after":"2027-03-11T12:00:00+00:00","days_left":100.0,"key_algorithm":"RSA","key_bits":2048,"key_curve":null,"spki_sha256":"557dbea958b4769cdf036627fe5d9faf6d588124e448f1337ddadec7ab5ccf9b","signature_algorithm":"sha256WithRSAEncryption","san_dns":["future.shop.example"],"san_ip":[],"is_ca":false,"self_signed":false,"key_usage":["digitalSignature","keyEncipherment"],"eku":["serverAuth"],"ski":"d9b9cffc04a5cf220ed8ba0ca9537b7f65f0679f","aki":"831a27e621371d3730b1ae62960433646171aad8","crl_urls":["http://crl.pki.example/issuing1.crl"],"ocsp_urls":["http://ocsp.pki.example"],"ca_issuer_urls":["http://pki.example/issuing1.cer"],"sources":["demo/bundles/web-platform.pem#3"],"endpoints":[],"owner":"web-platform","contact":"web-oncall@corp.example","owner_reason":"SAN future.shop.example ~ *.shop.example","chain":["future.shop.example","Example Demo Issuing CA 1","Example Demo Root CA"],"chain_complete":true},{"fingerprint":"afe2c396e587d98dd71653df1a321409ea373fbb4f5ba5804093588ef819a9dc","name":"orphan.partner.example","subject":"O=Example Demo Org, CN=orphan.partner.example","issuer":"O=Partner Example Ltd, CN=Partner Issuing CA","serial":"ef0380360d2477e7","version":3,"not_before":"2026-10-02T12:00:00+00:00","not_after":"2027-03-21T12:00:00+00:00","days_left":110.0,"key_algorithm":"RSA","key_bits":2048,"key_curve":null,"spki_sha256":"6e6a0da178901d24c7fb3a8af8eeb76254a780dd14fb59d7db8e28073dc1f0de","signature_algorithm":"sha256WithRSAEncryption","san_dns":["orphan.partner.example"],"san_ip":[],"is_ca":false,"self_signed":false,"key_usage":["digitalSignature","keyEncipherment"],"eku":["serverAuth"],"ski":"8b292591046ed3d6e852b4996288580e952df608","aki":"fb7fdc247e9dd9fc939a192d28784e078709e548","crl_urls":[],"ocsp_urls":[],"ca_issuer_urls":[],"sources":["demo/bundles/partner-leaf.der"],"endpoints":["orphan.partner.example:443"],"owner":"(unknown)","contact":"","owner_reason":"no rule matched","chain":["orphan.partner.example"],"chain_complete":false},{"fingerprint":"a0bda282d00002109fd52239136bf66a35342843fbf6927a6b007682947b3a19","name":"mail.corp.example","subject":"O=Example Demo Org, CN=mail.corp.example","issuer":"O=Example Demo Org, CN=Example Demo Issuing CA 1","serial":"a1f71e5afa7bddf1","version":3,"not_before":"2026-10-12T12:00:00+00:00","not_after":"2027-04-10T12:00:00+00:00","days_left":130.0,"key_algorithm":"RSA","key_bits":2048,"key_curve":null,"spki_sha256":"5853943619639974a2a3872647879cbc48b23db77cbc820093b281e62c89d4ba","signature_algorithm":"sha256WithRSAEncryption","san_dns":["mail.corp.example"],"san_ip":[],"is_ca":false,"self_signed":false,"key_usage":["digitalSignature","keyEncipherment"],"eku":["clientAuth"],"ski":"fd6d4141949de6e64cee9e338e7ad99668cae1f3","aki":"831a27e621371d3730b1ae62960433646171aad8","crl_urls":["http://crl.pki.example/issuing1.crl"],"ocsp_urls":["http://ocsp.pki.example"],"ca_issuer_urls":["http://pki.example/issuing1.cer"],"sources":["demo/bundles/corp.pem#6"],"endpoints":["mail.corp.example:443"],"owner":"identity","contact":"iam-team@corp.example","owner_reason":"SAN mail.corp.example ~ mail.corp.example","chain":["mail.corp.example","Example Demo Issuing CA 1","Example Demo Root CA"],"chain_complete":true},{"fingerprint":"c095783ccec88267b93af4c8c397e785bc1c24eff73f7c13de52245b4de933df","name":"nosan.corp.example","subject":"O=Example Demo Org, CN=nosan.corp.example","issuer":"O=Example Demo Org, CN=Example Demo Issuing CA 1","serial":"6e2b0cf9d85f8e49","version":3,"not_before":"2026-10-22T12:00:00+00:00","not_after":"2027-04-20T12:00:00+00:00","days_left":140.0,"key_algorithm":"RSA","key_bits":2048,"key_curve":null,"spki_sha256":"dcf8faebf09dca34ba4439b38267af3eefce846b419e331f23715ff28e854536","signature_algorithm":"sha256WithRSAEncryption","san_dns":[],"san_ip":[],"is_ca":false,"self_signed":false,"key_usage":["digitalSignature","keyEncipherment"],"eku":["serverAuth"],"ski":"6804084a482cf09de917fe9e159f3e0b9d483c70","aki":"831a27e621371d3730b1ae62960433646171aad8","crl_urls":["http://crl.pki.example/issuing1.crl"],"ocsp_urls":["http://ocsp.pki.example"],"ca_issuer_urls":["http://pki.example/issuing1.cer"],"sources":["demo/bundles/corp.pem#5"],"endpoints":["nosan.corp.example:443"],"owner":"(unknown)","contact":"","owner_reason":"no rule matched","chain":["nosan.corp.example","Example Demo Issuing CA 1","Example Demo Root CA"],"chain_complete":true},{"fingerprint":"bbe54333434412385b03a273dd85c0dd034028c9da9d7c83ee2b689940295d99","name":"legacy.corp.example","subject":"O=Example Demo Org, CN=legacy.corp.example","issuer":"O=Example Demo Org, CN=Example Demo Issuing CA 1","serial":"684f744a3f7bd83","version":3,"not_before":"2024-03-01T00:00:00+00:00","not_after":"2027-04-30T12:00:00+00:00","days_left":150.0,"key_algorithm":"RSA","key_bits":1024,"key_curve":null,"spki_sha256":"79fca021fab28e26e75dc9eb9404223e63bcf93db3960229944cb72634987a3d","signature_algorithm":"sha1WithRSAEncryption","san_dns":["legacy.corp.example"],"san_ip":[],"is_ca":false,"self_signed":false,"key_usage":["digitalSignature","keyEncipherment"],"eku":["serverAuth"],"ski":"8cea2ee04f28bfbcea5c44876b27ced966937905","aki":"831a27e621371d3730b1ae62960433646171aad8","crl_urls":[],"ocsp_urls":[],"ca_issuer_urls":[],"sources":["demo/bundles/corp.pem#2"],"endpoints":["legacy.corp.example:8443"],"owner":"(unknown)","contact":"","owner_reason":"no rule matched","chain":["legacy.corp.example","Example Demo Issuing CA 1","Example Demo Root CA"],"chain_complete":true},{"fingerprint":"b0263bcffa39ab7c60ba1414edb5bf64d9ab54e9e9967af6bac0af60a69000ad","name":"intranet.corp.example","subject":"O=Example Demo Org, CN=intranet.corp.example","issuer":"O=Example Demo Org, CN=intranet.corp.example","serial":"8deb345bbfd10045","version":3,"not_before":"2026-05-15T12:00:00+00:00","not_after":"2027-05-15T12:00:00+00:00","days_left":165.0,"key_algorithm":"RSA","key_bits":2048,"key_curve":null,"spki_sha256":"5e3375813fe6057a02fec7e4267b87529e5197ea392ce1b1e20b7904a4a89985","signature_algorithm":"sha256WithRSAEncryption","san_dns":["intranet.corp.example"],"san_ip":[],"is_ca":false,"self_signed":true,"key_usage":["digitalSignature","keyEncipherment"],"eku":["serverAuth"],"ski":"b30a23d7d5f27e3b4da89c76289f2900a4caf59d","aki":null,"crl_urls":[],"ocsp_urls":[],"ca_issuer_urls":[],"sources":["demo/bundles/corp.pem#3"],"endpoints":["intranet.corp.example:443"],"owner":"identity","contact":"iam-team@corp.example","owner_reason":"SAN intranet.corp.example ~ intranet.corp.example","chain":["intranet.corp.example"],"chain_complete":true},{"fingerprint":"3a81172033b3b9e33e37e9c6047df44acb89839249aff25adbe59587d80a60bc","name":"metrics.shop.example","subject":"O=Example Demo Org, CN=metrics.shop.example","issuer":"O=Example Demo Org, CN=Example Demo Issuing CA 1","serial":"f2402411ea91297","version":3,"not_before":"2026-11-26T12:00:00+00:00","not_after":"2027-05-25T12:00:00+00:00","days_left":175.0,"key_algorithm":"EC","key_bits":256,"key_curve":"P-256","spki_sha256":"da57f5c6dd203f9ef8ed5d4f75a7abd81b432c8cebb837a3e808be4f45dbfa54","signature_algorithm":"ecdsa-with-SHA256","san_dns":["metrics.shop.example"],"san_ip":["192.0.2.40"],"is_ca":false,"self_signed":false,"key_usage":["digitalSignature","keyEncipherment"],"eku":["serverAuth"],"ski":"8516eb297f0712903cbf4bfb9c03813228188a18","aki":"831a27e621371d3730b1ae62960433646171aad8","crl_urls":["http://crl.pki.example/issuing1.crl"],"ocsp_urls":["http://ocsp.pki.example"],"ca_issuer_urls":["http://pki.example/issuing1.cer"],"sources":["demo/bundles/web-platform.pem#6"],"endpoints":["192.0.2.40:443"],"owner":"web-platform","contact":"web-oncall@corp.example","owner_reason":"SAN metrics.shop.example ~ *.shop.example","chain":["metrics.shop.example","Example Demo Issuing CA 1","Example Demo Root CA"],"chain_complete":true},{"fingerprint":"42a130a5a8b4b4d22b0e7a50a9662689b0e6e3e4917e97b8988cbb9d4f4842be","name":"docs.shop.example","subject":"O=Example Demo Org, CN=docs.shop.example","issuer":"O=Example Demo Org, CN=Example Demo Issuing CA 1","serial":"9599b73ff303d129","version":3,"not_before":"2026-11-28T12:00:00+00:00","not_after":"2027-06-09T12:00:00+00:00","days_left":190.0,"key_algorithm":"RSA","key_bits":2048,"key_curve":null,"spki_sha256":"4c0dc026b98f0d3122c647d6a83a77bfa3cf957fb4914a8cd5dc03c6c256116b","signature_algorithm":"sha256WithRSAEncryption","san_dns":["docs.shop.example"],"san_ip":[],"is_ca":false,"self_signed":false,"key_usage":["digitalSignature","keyEncipherment"],"eku":["serverAuth"],"ski":"4509b463fed2f66276150f849f41a69929140fb6","aki":"831a27e621371d3730b1ae62960433646171aad8","crl_urls":["http://crl.pki.example/issuing1.crl"],"ocsp_urls":["http://ocsp.pki.example"],"ca_issuer_urls":["http://pki.example/issuing1.cer"],"sources":["demo/bundles/web-platform.pem#9"],"endpoints":[],"owner":"web-platform","contact":"web-oncall@corp.example","owner_reason":"SAN docs.shop.example ~ *.shop.example","chain":["docs.shop.example","Example Demo Issuing CA 1","Example Demo Root CA"],"chain_complete":true},{"fingerprint":"2f0897b62fab4b3df0456543ece55589562da130eaef28325d7750e0a94d60ec","name":"archive.shop.example","subject":"O=Example Demo Org, CN=archive.shop.example","issuer":"O=Example Demo Org, CN=Example Demo Issuing CA 1","serial":"b1a17a40fe54befd","version":3,"not_before":"2026-10-22T12:00:00+00:00","not_after":"2027-10-22T12:00:00+00:00","days_left":325.0,"key_algorithm":"RSA","key_bits":2048,"key_curve":null,"spki_sha256":"ae01a0e25c934df221523694f41cbc92629c43c6c1260ec4756b7a693e40335c","signature_algorithm":"sha256WithRSAEncryption","san_dns":["archive.shop.example"],"san_ip":[],"is_ca":false,"self_signed":false,"key_usage":["digitalSignature","keyEncipherment"],"eku":["serverAuth"],"ski":"e64a8cb71e925c866f45c7fb764f1533aeff45ac","aki":"831a27e621371d3730b1ae62960433646171aad8","crl_urls":["http://crl.pki.example/issuing1.crl"],"ocsp_urls":["http://ocsp.pki.example"],"ca_issuer_urls":["http://pki.example/issuing1.cer"],"sources":["demo/bundles/web-platform.pem#7"],"endpoints":["archive.shop.example:443"],"owner":"web-platform","contact":"web-oncall@corp.example","owner_reason":"SAN archive.shop.example ~ *.shop.example","chain":["archive.shop.example","Example Demo Issuing CA 1","Example Demo Root CA"],"chain_complete":true},{"fingerprint":"a878005e2d3407b053c1b5937b4168fa1a7a678ee55ad914107b81aef72c7a4c","name":"lab.corp.example","subject":"O=Example Demo Org, CN=lab.corp.example","issuer":"O=Example Demo Org, CN=lab.corp.example","serial":"fec9d59a5136fe61","version":3,"not_before":"2026-11-01T12:00:00+00:00","not_after":"2027-11-01T12:00:00+00:00","days_left":335.0,"key_algorithm":"EC","key_bits":256,"key_curve":"P-256","spki_sha256":"9558f6ff0a328850a24f279374cd564f38a127c8f09abcf343d5ef805d1355ed","signature_algorithm":"ecdsa-with-SHA256","san_dns":["lab.corp.example"],"san_ip":[],"is_ca":false,"self_signed":true,"key_usage":["digitalSignature","keyEncipherment"],"eku":["serverAuth"],"ski":"55295791077be657b9cc55cec8bf976dc96e7ce1","aki":null,"crl_urls":[],"ocsp_urls":[],"ca_issuer_urls":[],"sources":["demo/bundles/corp.pem#4","demo/scan.csv:16#1"],"endpoints":["lab.corp.example:443"],"owner":"(unknown)","contact":"","owner_reason":"no rule matched","chain":["lab.corp.example"],"chain_complete":true},{"fingerprint":"6e78d75e3c0c184fdc4d201e3e85aaaef5fd03b9a39c534b8425098fa38b0c4d","name":"Example Demo Issuing CA 1","subject":"O=Example Demo Org, CN=Example Demo Issuing CA 1","issuer":"O=Example Demo Org, CN=Example Demo Root CA","serial":"2","version":3,"not_before":"2024-06-14T12:00:00+00:00","not_after":"2031-11-05T12:00:00+00:00","days_left":1800.0,"key_algorithm":"RSA","key_bits":2048,"key_curve":null,"spki_sha256":"42fc8fd01633b9e51c71cec21dd58d86dfc41fe7cce9d030a1d13f3e3dd17890","signature_algorithm":"sha256WithRSAEncryption","san_dns":[],"san_ip":[],"is_ca":true,"self_signed":false,"key_usage":["keyCertSign","cRLSign"],"eku":null,"ski":"831a27e621371d3730b1ae62960433646171aad8","aki":"9aa3b8c796eacd2ef7246cb2959ef18eabddb737","crl_urls":["http://crl.pki.example/root.crl"],"ocsp_urls":[],"ca_issuer_urls":["http://pki.example/root.cer"],"sources":["demo/bundles/ca-chain.p7b[0]","demo/bundles/payments.crt#2","demo/bundles/web-platform.pem#10"],"endpoints":["old-lb.corp.example:443"],"owner":"pki","contact":"pki@corp.example","owner_reason":"subject ~ *CN=Example Demo*CA*","chain":["Example Demo Issuing CA 1","Example Demo Root CA"],"chain_complete":true},{"fingerprint":"81a46d7f75c93911db5635e5992c899c6b9b69fd40c10b7eb480667b246a437d","name":"Example Demo Root CA","subject":"O=Example Demo Org, CN=Example Demo Root CA","issuer":"O=Example Demo Org, CN=Example Demo Root CA","serial":"1","version":3,"not_before":"2018-09-14T12:00:00+00:00","not_after":"2037-11-13T12:00:00+00:00","days_left":4000.0,"key_algorithm":"RSA","key_bits":4096,"key_curve":null,"spki_sha256":"c319f0e2a6b543e6f5b6a9cf06225175e37a4068dbf38b23407a8eac3cf1a41d","signature_algorithm":"sha256WithRSAEncryption","san_dns":[],"san_ip":[],"is_ca":true,"self_signed":true,"key_usage":["keyCertSign","cRLSign"],"eku":null,"ski":"9aa3b8c796eacd2ef7246cb2959ef18eabddb737","aki":null,"crl_urls":[],"ocsp_urls":[],"ca_issuer_urls":[],"sources":["demo/bundles/ca-chain.p7b[1]"],"endpoints":[],"owner":"pki","contact":"pki@corp.example","owner_reason":"subject ~ *CN=Example Demo*CA*","chain":["Example Demo Root CA"],"chain_complete":true},{"fingerprint":"c750480e1ad808c43c58876e8860f5579cafdab832cc42f554e015f7a9a25aeb","name":"Example Demo Long-Lived Root","subject":"O=Example Demo Org, CN=Example Demo Long-Lived Root","issuer":"O=Example Demo Org, CN=Example Demo Long-Lived Root","serial":"3","version":3,"not_before":"2025-01-01T00:00:00+00:00","not_after":"2055-01-01T00:00:00+00:00","days_left":10257.5,"key_algorithm":"RSA","key_bits":4096,"key_curve":null,"spki_sha256":"7dc863d51e356dfcb12d6bf6e89850fe72a3dba26aedd252a4a2c47548180821","signature_algorithm":"sha256WithRSAEncryption","san_dns":[],"san_ip":[],"is_ca":true,"self_signed":true,"key_usage":["keyCertSign","cRLSign"],"eku":null,"ski":"f6c001a906cfcdacec32189a2dab27385bf568ee","aki":null,"crl_urls":[],"ocsp_urls":[],"ca_issuer_urls":[],"sources":["demo/bundles/roots/long-lived-root.der"],"endpoints":[],"owner":"(unknown)","contact":"","owner_reason":"no rule matched","chain":["Example Demo Long-Lived Root"],"chain_complete":true}],"findings":[{"check":"expired","severity":"critical","title":"Certificate has expired","name":"pay.example","fingerprint":"3d71dd2261ca44bd27ae155fad73988b13220bb60de185be56d21aa885322aed","owner":"payments","detail":"expired 5 day(s) ago on 2026-11-26","hosts":["pay.example:443"],"explanation":"notAfter is in the past. Clients reject it and anything still serving it is down or warning users.","fix":"Issue a replacement now, deploy it to every listed endpoint, then remove the old file."},{"check":"ca-as-leaf","severity":"high","title":"CA certificate served as an endpoint certificate","name":"Example Demo Issuing CA 1","fingerprint":"6e78d75e3c0c184fdc4d201e3e85aaaef5fd03b9a39c534b8425098fa38b0c4d","owner":"pki","detail":"served on old-lb.corp.example:443","hosts":["old-lb.corp.example:443"],"explanation":"An endpoint presents a certificate with basicConstraints cA=TRUE as its own certificate.","fix":"Deploy a proper leaf certificate; CA keys should never sit on a web server."},{"check":"expiring-7d","severity":"high","title":"Expires within 7 days","name":"login.corp.example","fingerprint":"642eaf07f75b621767fcc15ca280856f65901f685b2149f9b8163b89ea42960a","owner":"identity","detail":"5 day(s) left, notAfter 2026-12-06 12:00Z","hosts":["login.corp.example:443"],"explanation":"Less than a week of validity left. There is little room for approval or deployment delays.","fix":"Start renewal today and confirm the deploy path for every endpoint."},{"check":"missing-san","severity":"high","title":"No subjectAltName","name":"nosan.corp.example","fingerprint":"c095783ccec88267b93af4c8c397e785bc1c24eff73f7c13de52245b4de933df","owner":"(unknown)","detail":"subject O=Example Demo Org, CN=nosan.corp.example","hosts":["nosan.corp.example:443"],"explanation":"A TLS leaf with no DNS or IP subjectAltName. Modern clients ignore the CN for name matching (RFC 5280 4.2.1.6 says identities go in subjectAltName).","fix":"Reissue with every served hostname in subjectAltName."},{"check":"missing-serverauth","severity":"high","title":"TLS endpoint certificate lacks serverAuth EKU","name":"mail.corp.example","fingerprint":"a0bda282d00002109fd52239136bf66a35342843fbf6927a6b007682947b3a19","owner":"identity","detail":"EKU: clientAuth","hosts":["mail.corp.example:443"],"explanation":"The certificate is served on a TLS endpoint but its extendedKeyUsage does not include serverAuth.","fix":"Reissue with id-kp-serverAuth in extendedKeyUsage."},{"check":"self-signed-leaf","severity":"high","title":"Self-signed leaf on a production endpoint","name":"intranet.corp.example","fingerprint":"b0263bcffa39ab7c60ba1414edb5bf64d9ab54e9e9967af6bac0af60a69000ad","owner":"identity","detail":"served on intranet.corp.example","hosts":["intranet.corp.example:443"],"explanation":"A production endpoint serves a self-signed certificate. Clients can only trust it by pinning or by turning verification off.","fix":"Replace it with a certificate from your internal or public CA."},{"check":"weak-rsa-key","severity":"high","title":"RSA key shorter than 2048 bits","name":"legacy.corp.example","fingerprint":"bbe54333434412385b03a273dd85c0dd034028c9da9d7c83ee2b689940295d99","owner":"(unknown)","detail":"RSA 1024-bit","hosts":["legacy.corp.example:8443"],"explanation":"RSA moduli under 2048 bits are below current minimums and are rejected by public CAs.","fix":"Generate a new key (RSA 2048+ or ECDSA P-256) and reissue."},{"check":"weak-signature","severity":"high","title":"Weak signature hash (SHA-1 or MD5)","name":"legacy.corp.example","fingerprint":"bbe54333434412385b03a273dd85c0dd034028c9da9d7c83ee2b689940295d99","owner":"(unknown)","detail":"sha1WithRSAEncryption","hosts":["legacy.corp.example:8443"],"explanation":"The certificate was signed with a hash that has practical collision attacks.","fix":"Reissue with a SHA-256 (or stronger) signature."},{"check":"duplicate-key","severity":"medium","title":"Public key shared by several certificates","name":"reuse-a.shop.example","fingerprint":"1ad776afcd707c5606a5f354af4ba1d40588d517ddff12656a934e494cdc2a78","owner":"web-platform","detail":"key 5b178ada0a9d83c7... shared by 2 certificates: reuse-a.shop.example, reuse-b.shop.example","hosts":["reuse-a.shop.example:443"],"explanation":"Several distinct certificates carry the same public key, so the private key has been reused.","fix":"Generate fresh keys for each certificate, especially across teams or environments."},{"check":"duplicate-key","severity":"medium","title":"Public key shared by several certificates","name":"reuse-b.shop.example","fingerprint":"ad72733ecffafb5b9e07595d4a631f89c247651003bfd7350af70f0a45e515d7","owner":"web-platform","detail":"key 5b178ada0a9d83c7... shared by 2 certificates: reuse-a.shop.example, reuse-b.shop.example","hosts":["reuse-b.shop.example:443"],"explanation":"Several distinct certificates carry the same public key, so the private key has been reused.","fix":"Generate fresh keys for each certificate, especially across teams or environments."},{"check":"expiring-30d","severity":"medium","title":"Expires within 30 days","name":"api.shop.example","fingerprint":"80b70f27f5cb830659609ae15657472f079d680d73adc15b68e52af27eca80fb","owner":"web-platform","detail":"20 day(s) left, notAfter 2026-12-21 12:00Z","hosts":["api.shop.example:443"],"explanation":"Inside the usual renewal window.","fix":"Renew and schedule the deployment before the 7-day mark."},{"check":"incomplete-chain","severity":"medium","title":"Issuer not found in the provided bundles","name":"orphan.partner.example","fingerprint":"afe2c396e587d98dd71653df1a321409ea373fbb4f5ba5804093588ef819a9dc","owner":"(unknown)","detail":"issuer O=Partner Example Ltd, CN=Partner Issuing CA (AKI fb7fdc247e9dd9fc...) not in inputs","hosts":["orphan.partner.example:443"],"explanation":"No certificate in the inputs matches the leaf's issuer (by AKI/SKI, then issuer DN). Either the bundle is incomplete or the endpoint may be serving a broken chain.","fix":"Add the intermediate to the bundle and to the server's chain file, then re-run."},{"check":"long-validity","severity":"medium","title":"Validity longer than the CA/B Forum maximum","name":"archive.shop.example","fingerprint":"2f0897b62fab4b3df0456543ece55589562da130eaef28325d7750e0a94d60ec","owner":"web-platform","detail":"366 days; limit for issuance on 2026-10-22 is 200 days","hosts":["archive.shop.example:443"],"explanation":"The validity period exceeds the Baseline Requirements limit for a subscriber TLS certificate issued on that date (section 6.3.2). Publicly trusted clients may reject it; long lifetimes also slow down key rotation.","fix":"Reissue with a validity inside the limit and automate renewal."},{"check":"long-validity","severity":"medium","title":"Validity longer than the CA/B Forum maximum","name":"intranet.corp.example","fingerprint":"b0263bcffa39ab7c60ba1414edb5bf64d9ab54e9e9967af6bac0af60a69000ad","owner":"identity","detail":"366 days; limit for issuance on 2026-05-15 is 200 days","hosts":["intranet.corp.example:443"],"explanation":"The validity period exceeds the Baseline Requirements limit for a subscriber TLS certificate issued on that date (section 6.3.2). Publicly trusted clients may reject it; long lifetimes also slow down key rotation.","fix":"Reissue with a validity inside the limit and automate renewal."},{"check":"long-validity","severity":"medium","title":"Validity longer than the CA/B Forum maximum","name":"lab.corp.example","fingerprint":"a878005e2d3407b053c1b5937b4168fa1a7a678ee55ad914107b81aef72c7a4c","owner":"(unknown)","detail":"366 days; limit for issuance on 2026-11-01 is 200 days","hosts":["lab.corp.example:443"],"explanation":"The validity period exceeds the Baseline Requirements limit for a subscriber TLS certificate issued on that date (section 6.3.2). Publicly trusted clients may reject it; long lifetimes also slow down key rotation.","fix":"Reissue with a validity inside the limit and automate renewal."},{"check":"long-validity","severity":"medium","title":"Validity longer than the CA/B Forum maximum","name":"legacy.corp.example","fingerprint":"bbe54333434412385b03a273dd85c0dd034028c9da9d7c83ee2b689940295d99","owner":"(unknown)","detail":"1156 days; limit for issuance on 2024-03-01 is 398 days","hosts":["legacy.corp.example:8443"],"explanation":"The validity period exceeds the Baseline Requirements limit for a subscriber TLS certificate issued on that date (section 6.3.2). Publicly trusted clients may reject it; long lifetimes also slow down key rotation.","fix":"Reissue with a validity inside the limit and automate renewal."},{"check":"not-yet-valid","severity":"medium","title":"Not yet valid","name":"future.shop.example","fingerprint":"66dea7237f998892c4a73e3ebbce2acd9c44c14b99024a2cbd02ed6345d1e67b","owner":"web-platform","detail":"valid from 2026-12-11 12:00Z","hosts":[],"explanation":"notBefore is in the future. Clients will reject it until then, often a clock or staging mix-up.","fix":"Check the issuing system's clock and that the right certificate was deployed."},{"check":"wildcard-sprawl","severity":"medium","title":"Same wildcard on many hosts","name":"*.cdn.example","fingerprint":"7bbaab55cc3cb8c35453371eb1ecda80aaa927d8d6af067c1520781ff1e26e25","owner":"edge","detail":"*.cdn.example seen on 7 hosts (threshold 5)","hosts":["edge01.cdn.example:443","edge02.cdn.example:443","edge03.cdn.example:443","edge04.cdn.example:443","edge05.cdn.example:443","edge06.cdn.example:443","edge07.cdn.example:443"],"explanation":"One wildcard name is served by many hosts, so one key compromise exposes all of them.","fix":"Split into per-service certificates or narrow the wildcard; keep the key on fewer machines."},{"check":"expiring-60d","severity":"low","title":"Expires within 60 days","name":"*.cdn.example","fingerprint":"7bbaab55cc3cb8c35453371eb1ecda80aaa927d8d6af067c1520781ff1e26e25","owner":"edge","detail":"45 day(s) left, notAfter 2027-01-15 12:00Z","hosts":["edge01.cdn.example:443","edge02.cdn.example:443","edge03.cdn.example:443","edge04.cdn.example:443","edge05.cdn.example:443","edge06.cdn.example:443","edge07.cdn.example:443"],"explanation":"Coming up. Good time to check the owner and the automation.","fix":"Confirm the owner and that renewal is automated or ticketed."},{"check":"expiring-60d","severity":"low","title":"Expires within 60 days","name":"status.shop.example","fingerprint":"aaad7ab556d6375558fb8bbb7044d82bf4539cc693a8ff512a06ae467d671327","owner":"web-platform","detail":"32 day(s) left, notAfter 2027-01-02 12:00Z","hosts":["status.shop.example:443"],"explanation":"Coming up. Good time to check the owner and the automation.","fix":"Confirm the owner and that renewal is automated or ticketed."},{"check":"unknown-owner","severity":"low","title":"No owner","name":"lab.corp.example","fingerprint":"a878005e2d3407b053c1b5937b4168fa1a7a678ee55ad914107b81aef72c7a4c","owner":"(unknown)","detail":"no owner rule matched","hosts":["lab.corp.example:443"],"explanation":"No owner rule matched this leaf, so nobody gets the renewal reminder.","fix":"Add a rule to the owners file (SAN, subject or host pattern)."},{"check":"unknown-owner","severity":"low","title":"No owner","name":"legacy.corp.example","fingerprint":"bbe54333434412385b03a273dd85c0dd034028c9da9d7c83ee2b689940295d99","owner":"(unknown)","detail":"no owner rule matched","hosts":["legacy.corp.example:8443"],"explanation":"No owner rule matched this leaf, so nobody gets the renewal reminder.","fix":"Add a rule to the owners file (SAN, subject or host pattern)."},{"check":"unknown-owner","severity":"low","title":"No owner","name":"nosan.corp.example","fingerprint":"c095783ccec88267b93af4c8c397e785bc1c24eff73f7c13de52245b4de933df","owner":"(unknown)","detail":"no owner rule matched","hosts":["nosan.corp.example:443"],"explanation":"No owner rule matched this leaf, so nobody gets the renewal reminder.","fix":"Add a rule to the owners file (SAN, subject or host pattern)."},{"check":"unknown-owner","severity":"low","title":"No owner","name":"orphan.partner.example","fingerprint":"afe2c396e587d98dd71653df1a321409ea373fbb4f5ba5804093588ef819a9dc","owner":"(unknown)","detail":"no owner rule matched","hosts":["orphan.partner.example:443"],"explanation":"No owner rule matched this leaf, so nobody gets the renewal reminder.","fix":"Add a rule to the owners file (SAN, subject or host pattern)."}],"calendar":{"month":[{"key":"expired","label":"Already expired","certificates":["3d71dd2261ca44bd27ae155fad73988b13220bb60de185be56d21aa885322aed"]},{"key":"2026-12","label":"December 2026","certificates":["642eaf07f75b621767fcc15ca280856f65901f685b2149f9b8163b89ea42960a","80b70f27f5cb830659609ae15657472f079d680d73adc15b68e52af27eca80fb"]},{"key":"2027-01","label":"January 2027","certificates":["aaad7ab556d6375558fb8bbb7044d82bf4539cc693a8ff512a06ae467d671327","7bbaab55cc3cb8c35453371eb1ecda80aaa927d8d6af067c1520781ff1e26e25"]},{"key":"2027-02","label":"February 2027","certificates":["1ad776afcd707c5606a5f354af4ba1d40588d517ddff12656a934e494cdc2a78","2e37e52d3639b8498476d473f0ab23ab73c0b42e778b48ddce6c7e29df28d0f3","ad72733ecffafb5b9e07595d4a631f89c247651003bfd7350af70f0a45e515d7"]},{"key":"2027-03","label":"March 2027","certificates":["66dea7237f998892c4a73e3ebbce2acd9c44c14b99024a2cbd02ed6345d1e67b","afe2c396e587d98dd71653df1a321409ea373fbb4f5ba5804093588ef819a9dc"]},{"key":"2027-04","label":"April 2027","certificates":["a0bda282d00002109fd52239136bf66a35342843fbf6927a6b007682947b3a19","c095783ccec88267b93af4c8c397e785bc1c24eff73f7c13de52245b4de933df","bbe54333434412385b03a273dd85c0dd034028c9da9d7c83ee2b689940295d99"]},{"key":"2027-05","label":"May 2027","certificates":["b0263bcffa39ab7c60ba1414edb5bf64d9ab54e9e9967af6bac0af60a69000ad","3a81172033b3b9e33e37e9c6047df44acb89839249aff25adbe59587d80a60bc"]},{"key":"2027-06","label":"June 2027","certificates":["42a130a5a8b4b4d22b0e7a50a9662689b0e6e3e4917e97b8988cbb9d4f4842be"]},{"key":"2027-10","label":"October 2027","certificates":["2f0897b62fab4b3df0456543ece55589562da130eaef28325d7750e0a94d60ec"]},{"key":"2027-11","label":"November 2027","certificates":["a878005e2d3407b053c1b5937b4168fa1a7a678ee55ad914107b81aef72c7a4c"]}],"week":[{"key":"expired","label":"Already expired","certificates":["3d71dd2261ca44bd27ae155fad73988b13220bb60de185be56d21aa885322aed"]},{"key":"2026-W49","label":"2026-W49 (week of Nov 30)","certificates":["642eaf07f75b621767fcc15ca280856f65901f685b2149f9b8163b89ea42960a"]},{"key":"2026-W52","label":"2026-W52 (week of Dec 21)","certificates":["80b70f27f5cb830659609ae15657472f079d680d73adc15b68e52af27eca80fb"]},{"key":"2026-W53","label":"2026-W53 (week of Dec 28)","certificates":["aaad7ab556d6375558fb8bbb7044d82bf4539cc693a8ff512a06ae467d671327"]},{"key":"2027-W02","label":"2027-W02 (week of Jan 11)","certificates":["7bbaab55cc3cb8c35453371eb1ecda80aaa927d8d6af067c1520781ff1e26e25"]},{"key":"2027-W06","label":"2027-W06 (week of Feb 08)","certificates":["1ad776afcd707c5606a5f354af4ba1d40588d517ddff12656a934e494cdc2a78","2e37e52d3639b8498476d473f0ab23ab73c0b42e778b48ddce6c7e29df28d0f3"]},{"key":"2027-W07","label":"2027-W07 (week of Feb 15)","certificates":["ad72733ecffafb5b9e07595d4a631f89c247651003bfd7350af70f0a45e515d7"]},{"key":"2027-W10","label":"2027-W10 (week of Mar 08)","certificates":["66dea7237f998892c4a73e3ebbce2acd9c44c14b99024a2cbd02ed6345d1e67b"]},{"key":"2027-W11","label":"2027-W11 (week of Mar 15)","certificates":["afe2c396e587d98dd71653df1a321409ea373fbb4f5ba5804093588ef819a9dc"]}]},"unmatched_observations":[{"host":"198.51.100.7","port":443,"fingerprint":"abababababababababababababababababababababababababababababababab","row":26}],"errors":[]}</script>
+<script>
+const R = JSON.parse(document.getElementById("report-data").textContent);
+const S = R.summary, NOW = new Date(R.generated);
+const CERT = Object.fromEntries(R.certificates.map(c => [c.fingerprint, c]));
+const SEVS = ["critical", "high", "medium", "low", "info"];
+const SEVC = {critical: "var(--crit)", high: "var(--bad)", medium: "var(--warn)", low: "var(--low)", info: "var(--ink-3)"};
+const TIPS = {
+  who: `<span class="t">cert-inventory</span>Offline certificate inventory built from exported files and scan CSVs. Nothing was fetched from the network.`,
+  data: `<span class="t">When</span>Report time (UTC). Days left are counted from this moment.`,
+  sev: `<span class="t">Severity</span>critical: broken now. high: likely outage or real weakness. medium: fix this cycle. low: housekeeping.`,
+  exp30: `<span class="t">Expiring within 30 days</span>Certificates still valid but inside the usual renewal window.`,
+  dedupe: `<span class="t">Unique certificates</span>Copies of the same certificate in several files count once (SHA-256 of the DER).`,
+  ics: `<span class="t">Calendar export</span>Run <code>cert-inventory calendar ... --ics renewals.ics</code> for one all-day reminder per certificate, 30 days before expiry.`,
+  chain: `<span class="t">Chain</span>Issuer found inside the inputs by AKI/SKI, then by issuer DN. Signatures are not verified.`
+};
+const stage = document.getElementById("stage"), tip = document.getElementById("tip");
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const info = k => `<span class="i" data-tip="${k}" tabindex="0" aria-label="What does this mean?">?</span>`;
+const day = s => s.slice(0, 10);
+const dcol = d => d < 0 ? "var(--crit)" : d <= 7 ? "var(--bad)" : d <= 30 ? "var(--warn)" : d <= 60 ? "var(--low)" : "var(--good)";
+const pill = s => `<span class="pill ${s}">${s}</span>`;
+
+function certTip(c) {
+  return `<span class="t">${esc(c.name)}</span>${esc(c.subject)}<hr>
+    Issuer: ${esc(c.issuer)}<br>Expires ${esc(day(c.not_after))} (${Math.round(c.days_left)} days)<br>
+    Key: ${esc(c.key_algorithm)} ${esc(c.key_bits || "")} ${esc(c.key_curve || "")}<br>Signature: ${esc(c.signature_algorithm)}<br>
+    Owner: ${esc(c.owner)}<br>Chain: ${esc(c.chain.join(" > "))}${c.chain_complete ? "" : " (incomplete)"}<hr>
+    <span class="num">${esc(c.fingerprint.slice(0, 32))}...</span>`;
+}
+function findingTip(f) {
+  return `<span class="t">${esc(f.title)}</span>${esc(f.explanation)}<hr><b>Detail:</b> ${esc(f.detail)}<hr><b>Fix:</b> ${esc(f.fix)}`;
+}
+
+function overview() {
+  const bySev = S.by_severity, urgent = bySev.critical + bySev.high;
+  const checks = Object.entries(S.by_check).map(([id, n]) => {
+    const f = R.findings.find(x => x.check === id);
+    return {id, n, sev: f.severity, title: f.title};
+  }).sort((a, b) => SEVS.indexOf(a.sev) - SEVS.indexOf(b.sev) || b.n - a.n);
+  const max = Math.max(1, ...checks.map(c => c.n));
+  const soon = R.certificates.filter(c => c.days_left <= 90).slice(0, 8);
+  return `<div class="head"><div><h1>Certificate hygiene</h1>
+    <p class="sub">${S.certificates} unique certificates from exported files, seen on ${S.endpoints} endpoints. ${S.findings} findings across ${Object.keys(S.by_check).length} checks.</p></div>
+    <span class="tag">${esc(day(R.generated))}</span></div>
+  <div class="tiles">
+    <div class="card lift tile solid"><span class="lbl">Certificates ${info("dedupe")}</span><span class="big num">${S.certificates}</span><span class="note">${S.leaves} leaf, ${S.cas} CA, ${S.duplicates_merged} copies merged</span></div>
+    <div class="card lift tile"><span class="lbl">Expired</span><span class="big num">${S.expired}</span>${S.expired ? pill("critical") : `<span class="pill good">none</span>`}</div>
+    <div class="card lift tile"><span class="lbl">Expiring in 30 days ${info("exp30")}</span><span class="big num">${S.expiring_30d}</span><span class="pill medium">renew now</span></div>
+    <div class="card lift tile"><span class="lbl">Critical + high ${info("sev")}</span><span class="big num">${urgent}<small>/${S.findings}</small></span><span class="pill ${urgent ? "high" : "good"}">${urgent ? "needs action" : "clear"}</span></div>
+  </div>
+  <div class="grid2">
+    <section class="card panel-card"><div class="row-head"><h2>Findings by check ${info("sev")}</h2></div>
+      <div class="fc">${checks.map(c => `<div class="row" data-tip="ck:${esc(c.id)}" tabindex="0" aria-label="${esc(c.title)}: ${c.n}">
+        <div class="name">${esc(c.title)}<small>${esc(c.id)}</small></div>
+        <div class="ftrack"><i class="fill" style="width:${(c.n / max * 100).toFixed(1)}%;--c:${SEVC[c.sev]}"></i></div>
+        <div class="val num">${c.n}</div></div>`).join("")}</div>
+      <p class="hint">Hover or tap a row for what it means and how to fix it.</p></section>
+    <section class="card panel-card solid-read"><div class="row-head"><h2>Next 90 days</h2><span class="note">soonest first</span></div>
+      <div class="scroll"><table class="compact"><thead><tr><th>Certificate</th><th>Owner</th><th class="n">Days left</th></tr></thead><tbody>
+      ${soon.map(c => `<tr data-c="${c.fingerprint}" tabindex="0"><td>${esc(c.name)}<small>${esc(c.endpoints.slice(0, 2).join(", ") || "not seen in scans")}</small></td><td>${esc(c.owner)}</td>
+        <td class="n num" style="color:${dcol(c.days_left)}">${Math.round(c.days_left)}</td></tr>`).join("") || `<tr><td colspan="3">Nothing expires in 90 days.</td></tr>`}
+      </tbody></table></div></section>
+  </div>`;
+}
+
+let sevFilter = "all";
+function findings() {
+  const rows = R.findings.map((f, i) => [f, i]).filter(([f]) => sevFilter === "all" || f.severity === sevFilter);
+  return `<div class="head"><div><h1>Findings</h1><p class="sub">Every finding has an id, a severity, the evidence, and a fix. Hover a row for the full explanation.</p></div>
+    <span class="tag">${R.findings.length} total</span></div>
+  <section class="card panel-card solid-read">
+    <div class="row-head"><div class="filters" role="group" aria-label="Filter by severity">
+      ${["all", ...SEVS].filter(s => s === "all" || S.by_severity[s]).map(s => `<button type="button" class="fbtn" data-sev="${s}" aria-pressed="${s === sevFilter}">${s}${s === "all" ? "" : " " + S.by_severity[s]}</button>`).join("")}
+    </div></div>
+    <div class="scroll"><table><thead><tr><th>Severity</th><th>Check</th><th>Certificate</th><th>Owner</th><th>Detail</th></tr></thead><tbody>
+    ${rows.map(([f, i]) => `<tr data-f="${i}" tabindex="0"><td>${pill(f.severity)}</td><td><code>${esc(f.check)}</code></td>
+      <td>${esc(f.name)}<small>${esc(f.hosts.slice(0, 2).join(", "))}${f.hosts.length > 2 ? " +" + (f.hosts.length - 2) : ""}</small></td>
+      <td>${esc(f.owner)}</td><td>${esc(f.detail)}</td></tr>`).join("")}
+    </tbody></table></div></section>`;
+}
+
+let calBy = "month";
+function calendar() {
+  const buckets = R.calendar[calBy];
+  const horizon = calBy === "month" ? 365 : 120;
+  const leaves = R.certificates.filter(c => c.days_left > -60 && c.days_left <= horizon);
+  return `<div class="head"><div><h1>Expiry calendar</h1><p class="sub">When each certificate runs out, grouped by ${calBy}. Export the same dates as calendar reminders ${info("ics")}</p></div>
+    <div class="filters" role="group" aria-label="Group by"><button type="button" class="fbtn" data-by="month" aria-pressed="${calBy === "month"}">By month</button><button type="button" class="fbtn" data-by="week" aria-pressed="${calBy === "week"}">By week</button></div></div>
+  <section class="card panel-card"><div class="row-head"><h2>Timeline, next ${horizon} days</h2>
+    <div class="legend"><span><i style="--c:var(--crit)"></i>expired</span><span><i style="--c:var(--bad)"></i>7 days</span><span><i style="--c:var(--warn)"></i>30</span><span><i style="--c:var(--low)"></i>60</span><span><i style="--c:var(--good)"></i>later</span></div></div>
+    <div class="strip">${strip(leaves, horizon)}</div></section>
+  <div class="months">${buckets.map(b => `<section class="card lift month ${b.key === "expired" ? "expired" : ""}">
+      <h3>${esc(b.label)}<span>${b.certificates.length}</span></h3>
+      ${b.certificates.map(fp => CERT[fp]).map(c => `<div class="slot" data-c="${c.fingerprint}" tabindex="0"><i style="--c:${dcol(c.days_left)}"></i><span class="t">${esc(c.name)}</span><span class="d">${esc(day(c.not_after).slice(5))}</span></div>`).join("")}
+    </section>`).join("") || `<p>Nothing expires in the horizon.</p>`}</div>`;
+}
+function strip(list, horizon) {
+  const lo = -30, span = horizon - lo, x = d => ((Math.max(lo, Math.min(horizon, d)) - lo) / span * 100).toFixed(2);
+  const marks = [];
+  for (let d = 0; d < horizon - 10; d += calBy === "month" ? 30 : 14) marks.push(`<span class="m num" style="left:${x(d)}%">+${d}d</span>`);
+  return marks.join("") + `<span class="today" style="left:${x(0)}%" aria-hidden="true"></span>` +
+    list.map(c => `<span class="dot" data-c="${c.fingerprint}" tabindex="0" style="left:${x(c.days_left)}%;--c:${dcol(c.days_left)}" aria-label="${esc(c.name)}"></span>`).join("");
+}
+
+function owners() {
+  const max = Math.max(1, ...R.owners.map(o => o.certificates));
+  return `<div class="head"><div><h1>Owners</h1><p class="sub">Who renews what. Owners come from the rules file (SAN, subject and host patterns); the first matching rule wins.</p></div></div>
+  <div class="grid2">
+    <section class="card panel-card"><h2>Certificates per owner</h2><div class="fc">${R.owners.map(o => `<div class="row" tabindex="0" data-tip="ow:${esc(o.owner)}">
+      <div class="name">${esc(o.owner)}<small>${esc(o.contact || "no contact")}</small></div>
+      <div class="ftrack"><i class="fill" style="width:${(o.certificates / max * 100).toFixed(1)}%;--c:${o.owner === "(unknown)" ? "var(--bad)" : "var(--good)"}"></i></div>
+      <div class="val num">${o.certificates}</div></div>`).join("")}</div></section>
+    <section class="card panel-card solid-read"><h2>Runbooks</h2><div class="scroll"><table><thead><tr><th>Owner</th><th class="n">Certs</th><th class="n">Findings</th><th>Next expiry</th></tr></thead><tbody>
+      ${R.owners.map(o => `<tr><td>${esc(o.owner)}</td><td class="n num">${o.certificates}</td><td class="n num">${o.findings}</td><td class="num">${esc(o.next_expiry ? day(o.next_expiry) : "-")}</td></tr>`).join("")}
+      </tbody></table></div><p class="hint">cert-inventory runbook writes one Markdown runbook per owner.</p></section>
+  </div>`;
+}
+
+let query = "";
+function inventory() {
+  const q = query.toLowerCase();
+  const rows = R.certificates.filter(c => !q || [c.name, c.subject, c.issuer, c.owner, c.fingerprint, ...c.san_dns, ...c.endpoints].join(" ").toLowerCase().includes(q));
+  return `<div class="head"><div><h1>Inventory</h1><p class="sub">Unique certificates, soonest expiry first. Chain status ${info("chain")}</p></div>
+    <input class="search" id="q" type="search" placeholder="Filter by name, owner, host, fingerprint" value="${esc(query)}" aria-label="Filter certificates"></div>
+  <section class="card panel-card solid-read"><div class="scroll"><table><thead><tr><th>Certificate</th><th>Expires</th><th class="n">Days</th><th>Key</th><th>Owner</th><th>Chain</th><th>Seen on</th></tr></thead><tbody id="invrows">
+  ${rows.map(c => `<tr data-c="${c.fingerprint}" tabindex="0"><td>${esc(c.name)}<small>${c.is_ca ? "CA" : "leaf"}${c.self_signed ? ", self-signed" : ""}</small></td>
+    <td class="num">${esc(day(c.not_after))}</td><td class="n num" style="color:${dcol(c.days_left)}">${Math.round(c.days_left)}</td>
+    <td>${esc(c.key_algorithm)} ${esc(c.key_bits || "")}<small>${esc(c.signature_algorithm)}</small></td><td>${esc(c.owner)}</td>
+    <td>${c.chain_complete ? `<span class="pill good">complete</span>` : `<span class="pill medium">partial</span>`}</td>
+    <td>${esc(c.endpoints.slice(0, 3).join(", ") || "-")}${c.endpoints.length > 3 ? ` +${c.endpoints.length - 3}` : ""}</td></tr>`).join("") || `<tr><td colspan="7">No match.</td></tr>`}
+  </tbody></table></div></section>`;
+}
+
+const SEL = "[data-tip],[data-f],[data-c]";
+let tipFor = null;
+function tipHTML(el) {
+  const t = el.dataset.tip;
+  if (t && t.startsWith("ck:")) { const f = R.findings.find(x => x.check === t.slice(3)); return f ? `<span class="t">${esc(f.title)}</span>${esc(f.explanation)}<hr><b>Fix:</b> ${esc(f.fix)}` : "" }
+  if (t && t.startsWith("ow:")) { const o = R.owners.find(x => x.owner === t.slice(3)); return o ? `<span class="t">${esc(o.owner)}</span>${o.certificates} certificates, ${o.findings} findings<br>${esc(o.contact || "no contact on file")}` : "" }
+  if (t) return TIPS[t] || "";
+  if (el.dataset.f) return findingTip(R.findings[+el.dataset.f]);
+  if (el.dataset.c) return CERT[el.dataset.c] ? certTip(CERT[el.dataset.c]) : "";
+  return "";
+}
+function showTip(el) {
+  const html = tipHTML(el);
+  if (!html) return hideTip();
+  tipFor = el; tip.innerHTML = html; tip.classList.add("on");
+  const target = el.classList.contains("row") ? el.querySelector(".ftrack") || el : el;
+  const r = target.getBoundingClientRect(), t = tip.getBoundingClientRect(), pad = 12;
+  let left = Math.max(pad, Math.min(r.left + r.width / 2 - t.width / 2, innerWidth - t.width - pad));
+  let top = r.top - t.height - 10;
+  if (top < pad) top = Math.min(r.bottom + 10, innerHeight - t.height - pad);
+  tip.style.left = left + "px"; tip.style.top = Math.max(pad, top) + "px";
+}
+function hideTip() { tipFor = null; tip.classList.remove("on") }
+document.addEventListener("pointerover", e => {
+  if (e.pointerType !== "mouse") return;
+  const el = e.target.closest(SEL);
+  if (el && el !== tipFor) showTip(el); else if (!el && tipFor) hideTip();
+});
+document.addEventListener("click", e => {
+  const sev = e.target.closest("[data-sev]"), by = e.target.closest("[data-by]");
+  if (sev) { sevFilter = sev.dataset.sev; return show("findings", true) }
+  if (by) { calBy = by.dataset.by; return show("calendar", true) }
+  const el = e.target.closest(SEL);
+  if (el) { el === tipFor && e.pointerType !== "mouse" ? hideTip() : showTip(el) } else hideTip();
+});
+document.addEventListener("focusin", e => { const el = e.target.closest(SEL); if (el && e.target === el) showTip(el) });
+document.addEventListener("focusout", hideTip);
+document.addEventListener("keydown", e => { if (e.key === "Escape") hideTip() });
+document.addEventListener("input", e => {
+  if (e.target.id !== "q") return;
+  query = e.target.value; const pos = e.target.selectionStart;
+  show("inventory", true);
+  const q = document.getElementById("q"); q.focus(); try { q.setSelectionRange(pos, pos) } catch (_) {}
+});
+addEventListener("scroll", hideTip, {passive: true});
+addEventListener("resize", hideTip);
+
+const root = document.documentElement, themeLbl = document.getElementById("themeLbl");
+function effectiveDark() { return root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches }
+function syncThemeLabel() { themeLbl.textContent = effectiveDark() ? "Light" : "Dark" }
+function setTheme(t) { root.dataset.theme = t; try { localStorage.setItem("ci-theme", t) } catch (_) {} syncThemeLabel() }
+(function initTheme() {
+  let t = new URLSearchParams(location.search).get("theme");
+  if (!t) { try { t = localStorage.getItem("ci-theme") } catch (_) {} }
+  if (t === "dark" || t === "light") root.dataset.theme = t;
+  syncThemeLabel();
+})();
+document.getElementById("themeBtn").addEventListener("click", () => setTheme(effectiveDark() ? "light" : "dark"));
+
+document.getElementById("midline").textContent = `${S.certificates} certificates, ${S.findings} findings, ${S.expiring_30d} expiring in 30 days`;
+document.getElementById("genchip").textContent = R.generated.slice(0, 16).replace("T", " ") + " UTC";
+
+const VIEWS = {overview, findings, calendar, owners, inventory};
+let current = "overview";
+function show(name, keep) {
+  hideTip();
+  current = VIEWS[name] ? name : "overview";
+  stage.innerHTML = `<div class="view">${VIEWS[current]()}</div>`;
+  document.querySelectorAll(".dock button").forEach(b => b.dataset.view === current ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+  if (!keep) { try { history.replaceState(null, "", location.search + "#" + current) } catch (_) {} scrollTo({top: 0}) }
+}
+document.querySelectorAll(".dock button").forEach(b => b.addEventListener("click", () => show(b.dataset.view)));
+addEventListener("hashchange", () => show(location.hash.slice(1), true));
+show(location.hash.slice(1), true);
+</script>
+</body>
+</html>
